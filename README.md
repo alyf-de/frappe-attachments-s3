@@ -138,7 +138,7 @@ If browsers cannot reach the bucket, set _Download Mode_ to "Proxy". Frappe then
 - If all buckets use proxy mode, _S3 Endpoint URL_ accepts `http://`, for example `http://minio:9000`.
 - Browsers can cache a download for one hour. Shared caches, for example a CDN, can also cache public files. A file that you delete or make private can stay in these caches until the hour ends.
 
-When you change a mode, a background job on the **long** queue changes the _File URL_ of the public S3 files. It also changes the parent's image field (for example _User Image_) and the Attach field that the file was uploaded to (for example _Banner Image_ in **Website Settings**). Other copies of the old URL stay, for example in Text Editor content, emails and print formats. Wait for the job to complete before you change the mode again.
+When you change a mode, a background job on the **long** queue changes the _File URL_ of the public S3 files. It also changes the parent's image field (for example _User Image_) and the Attach field that the file was uploaded to (for example _Banner Image_ in **Website Settings**). Other copies of the old URL stay, for example in Text Editor content, emails and print formats. The proxy URL also works in "Redirect" mode, so these copies keep working after a change back from "Proxy" to "Redirect". Wait for the job to complete before you change the mode again.
 
 Limits of proxy mode:
 
