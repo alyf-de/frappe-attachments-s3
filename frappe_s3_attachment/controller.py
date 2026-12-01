@@ -293,8 +293,12 @@ class S3Operations:
 
 		return url
 
-	def stream_file(self, bucket, key, file_name):
-		"""Return a response that streams the object from S3 (proxy mode)."""
+	def stream_file(self, bucket, key, file_name, cache_control):
+		"""Return a response that streams the object from S3 (proxy mode).
+
+		Without ``cache_control``, Frappe forbids caching, and browsers would download each image on
+		every page through a worker. Keys are random, so a key never gets other content.
+		"""
 		s3_object = self.S3_CLIENT.get_object(Bucket=bucket, Key=key)
 		# FileWrapper closes the S3 connection when the download ends or the browser cancels it.
 		body = FileWrapper(s3_object["Body"], 1024 * 1024)
@@ -303,6 +307,7 @@ class S3Operations:
 		response.headers["Content-Length"] = s3_object["ContentLength"]
 		response.headers["Content-Disposition"] = get_content_disposition(file_name, content_type)
 		response.headers["X-Content-Type-Options"] = "nosniff"
+		response.headers["Cache-Control"] = cache_control
 		return response
 
 
@@ -478,7 +483,10 @@ def generate_file(key: str | None = None, file_name: str | None = None):
 	# Use the name of the oldest File, which uploaded the object. Not the request's or a copy's, so
 	# callers cannot turn an SVG into an inline "PDF".
 	if s3_upload.is_proxy_mode(s3_upload.BUCKET):
-		return s3_upload.stream_file(s3_upload.BUCKET, key, files[0].file_name)
+		# Same as core's private files
+		return s3_upload.stream_file(
+			s3_upload.BUCKET, key, files[0].file_name, cache_control="private, max-age=3600"
+		)
 
 	signed_url = s3_upload.get_url(key, files[0].file_name)
 	frappe.local.response["type"] = "redirect"
@@ -506,7 +514,8 @@ def download_public_file(bucket: str, key: str):
 	if not files:
 		raise frappe.PermissionError
 
-	return s3.stream_file(bucket, key, files[0].file_name)
+	# Only an hour: a deleted file or one made private stays in caches until then.
+	return s3.stream_file(bucket, key, files[0].file_name, cache_control="public, max-age=3600")
 
 
 def _s3_file_regex_match(file_url):

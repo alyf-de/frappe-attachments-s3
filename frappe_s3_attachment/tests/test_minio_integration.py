@@ -489,6 +489,8 @@ class TestMinioIntegration(IntegrationTestCase):
 		self.assertEqual(
 			response.headers["Content-Disposition"], "inline; filename*=UTF-8''minio-proxy-private.txt"
 		)
+		# Like core's private files: the browser may reuse the file for an hour.
+		self.assertEqual(response.headers["Cache-Control"], "private, max-age=3600")
 		self.assertNotEqual(frappe.local.response.get("type"), "redirect")
 
 	def test_minio_proxy_mode_gives_public_file_a_frappe_url(self):
@@ -509,6 +511,7 @@ class TestMinioIntegration(IntegrationTestCase):
 		self.assertEqual(b"".join(response.response), b"<p>public</p>")
 		# Served from the site's origin, so HTML must not render inline.
 		self.assertTrue(response.headers["Content-Disposition"].startswith("attachment;"))
+		self.assertEqual(response.headers["Cache-Control"], "public, max-age=3600")
 		frappe.set_user("Administrator")
 
 		# The bucket in the URL is still found, e.g. to delete the object.
