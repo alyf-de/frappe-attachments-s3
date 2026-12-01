@@ -143,7 +143,7 @@ When you change a mode, a background job on the **long** queue changes the _File
 Limits of proxy mode:
 
 - Each download holds a gunicorn worker for the full transfer.
-- No Range requests. Video seeking does not work, and an interrupted download starts again from the beginning.
+- No Range requests. Video seeking does not work, Safari (macOS and iOS) does not play videos, and an interrupted download starts again from the beginning.
 - All bytes go through the Frappe server. Users far from the server's region get slower downloads than from S3 or a CDN.
 - Uploads go through Frappe in both modes, so the request size limit in front of Frappe applies.
 
