@@ -618,6 +618,24 @@ class TestMinioIntegration(IntegrationTestCase):
 
 		self.assertEqual(frappe.db.get_value("File", file_doc.name, "file_url"), local_url)
 
+	def test_minio_mode_change_during_rewrite_uses_latest_mode(self):
+		"""Two jobs can run at the same time. Each file must get the URL of the latest mode."""
+		file_doc = self._upload("minio-mode-change-during-rewrite.png", "image", is_private=0)
+		direct_url = file_doc.file_url
+		listed_files = frappe.get_all("File", filters={"name": file_doc.name}, fields=["name"])
+
+		def change_back_to_redirect(*args, **kwargs):
+			# A new settings object, like a new read of the saved settings.
+			self.settings = self._build_settings()
+			return listed_files
+
+		self.settings.download_mode = "Proxy"
+		# The mode changes back to "Redirect" after the job lists the files.
+		with patch("frappe_s3_attachment.controller.frappe.get_all", side_effect=change_back_to_redirect):
+			controller.rewrite_public_file_urls()
+
+		self.assertEqual(frappe.db.get_value("File", file_doc.name, "file_url"), direct_url)
+
 	def test_minio_proxy_mode_returns_not_found_for_missing_object(self):
 		"""Not a server error: guests could fill the error log with requests for a deleted object."""
 		self.settings.download_mode = "Proxy"

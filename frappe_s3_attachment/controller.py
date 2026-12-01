@@ -617,13 +617,15 @@ def rewrite_public_file_urls():
 	Also changes the parent's ``image_field`` and the Attach field of the file. Other copies of the
 	old URL, for example in Text Editor content, emails and print formats, stay.
 	"""
-	s3 = S3Operations()
 	files = frappe.get_all(
 		"File",
 		filters={"is_private": 0, "s3_object_key": ("is", "set")},
 		fields=["name"],
 	)
 	for file in files:
+		# Read the settings for each file: the mode can change again while the job runs, and a
+		# second job can run at the same time. Then the file gets the URL of the latest mode.
+		s3 = S3Operations()
 		rewrite_public_file_url(s3, file.name)
 		# Keep the progress of each file, and do not lock all rows until the end.
 		frappe.db.commit()
