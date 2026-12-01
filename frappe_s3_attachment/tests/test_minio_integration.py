@@ -541,12 +541,16 @@ class TestMinioIntegration(IntegrationTestCase):
 		self.addCleanup(frappe.db.commit)
 		self.addCleanup(frappe.db.set_value, "User", "Administrator", "user_image", old_image)
 
+		user_modified = frappe.db.get_value("User", "Administrator", "modified")
+
 		self.settings.download_mode = "Proxy"
 		controller.rewrite_public_file_urls()
 
 		file_doc.reload()
 		self.assertIn("controller.download_public_file?", file_doc.file_url)
 		self.assertEqual(frappe.db.get_value("User", "Administrator", "user_image"), file_doc.file_url)
+		# Else users who edit the parent during the job get a "document has been modified" error.
+		self.assertEqual(frappe.db.get_value("User", "Administrator", "modified"), user_modified)
 
 		self.settings.download_mode = "Redirect"
 		controller.rewrite_public_file_urls()
