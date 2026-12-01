@@ -675,14 +675,7 @@ def rewrite_parent_file_urls(file, new_file_url):
 	for fieldname in fieldnames:
 		value = frappe.db.get_value(file.attached_to_doctype, file.attached_to_name, fieldname)
 		if value == file.file_url:
-			# Else users who edit the parent while the job runs get a "document has been modified" error.
-			frappe.db.set_value(
-				file.attached_to_doctype,
-				file.attached_to_name,
-				fieldname,
-				new_file_url,
-				update_modified=False,
-			)
+			frappe.db.set_value(file.attached_to_doctype, file.attached_to_name, fieldname, new_file_url)
 
 
 def protect_s3_fields(doc, method):
