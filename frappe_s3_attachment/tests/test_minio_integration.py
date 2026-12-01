@@ -591,3 +591,12 @@ class TestMinioIntegration(IntegrationTestCase):
 			controller.rewrite_public_file_urls()
 
 		self.assertEqual(frappe.db.get_value("File", file_doc.name, "file_url"), local_url)
+
+	def test_minio_proxy_mode_returns_not_found_for_missing_object(self):
+		"""Not a server error: guests could fill the error log with requests for a deleted object."""
+		self.settings.download_mode = "Proxy"
+		file_doc = self._upload("minio-proxy-missing.txt", "gone", is_private=0)
+		self.minio_client.delete_object(Bucket=self.bucket_name, Key=file_doc.s3_object_key)
+
+		with self.assertRaises(frappe.DoesNotExistError):
+			controller.download_public_file(bucket=self.bucket_name, key=file_doc.s3_object_key)

@@ -299,7 +299,11 @@ class S3Operations:
 		Without ``cache_control``, Frappe forbids caching, and browsers would download each image on
 		every page through a worker. Keys are random, so a key never gets other content.
 		"""
-		s3_object = self.S3_CLIENT.get_object(Bucket=bucket, Key=key)
+		try:
+			s3_object = self.S3_CLIENT.get_object(Bucket=bucket, Key=key)
+		except self.S3_CLIENT.exceptions.NoSuchKey:
+			# A 404 like S3 sends in redirect mode. A server error would log each request.
+			raise frappe.DoesNotExistError from None
 		# FileWrapper closes the S3 connection when the download ends or the browser cancels it.
 		body = FileWrapper(s3_object["Body"], 1024 * 1024)
 		content_type = s3_object["ContentType"]
