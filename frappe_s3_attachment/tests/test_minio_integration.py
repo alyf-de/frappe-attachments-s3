@@ -7,7 +7,9 @@ import boto3
 import frappe
 from botocore.client import BaseClient, Config
 from botocore.exceptions import ClientError
+from frappe.handler import execute_cmd
 from frappe.tests import IntegrationTestCase
+from frappe.utils import set_request
 
 from frappe_s3_attachment import controller
 
@@ -519,6 +521,24 @@ class TestMinioIntegration(IntegrationTestCase):
 		frappe.db.commit()
 		with self.assertRaises(ClientError):
 			self.minio_client.head_object(Bucket=public_bucket, Key=key)
+
+	def test_minio_proxy_mode_answers_head_request(self):
+		"""Link checkers and link previews send HEAD. S3 answers it in redirect mode."""
+		self._use_public_bucket()
+		self.settings.public_download_mode = "Proxy"
+		file_doc = self._upload("minio-proxy-head.txt", "head", is_private=0)
+		parsed_url = urllib.parse.urlparse(file_doc.file_url)
+
+		with patch.object(frappe.local, "request", None, create=True):
+			frappe.set_user("Guest")
+			self.addCleanup(frappe.set_user, "Administrator")
+			set_request(method="HEAD", path=parsed_url.path, query_string=parsed_url.query)
+			frappe.local.form_dict = frappe._dict(urllib.parse.parse_qsl(parsed_url.query))
+			response = execute_cmd("frappe_s3_attachment.controller.download_public_file")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.headers["Content-Length"], "4")
+		response.close()
 
 	def test_minio_download_public_file_does_not_serve_private_files(self):
 		self._use_public_bucket()

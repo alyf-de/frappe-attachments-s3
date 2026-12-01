@@ -498,7 +498,7 @@ def generate_file(key: str | None = None, file_name: str | None = None):
 	return
 
 
-@frappe.whitelist(allow_guest=True, methods=["GET"])
+@frappe.whitelist(allow_guest=True, methods=["GET", "HEAD"])
 def download_public_file(bucket: str, key: str):
 	"""Stream a public file from S3. Public files get this URL in proxy mode."""
 	s3 = S3Operations()
