@@ -614,8 +614,8 @@ def migrate_existing_files():
 def rewrite_public_file_urls():
 	"""Give public S3 files the URL of the download mode of their bucket (background job).
 
-	Also changes the parent's ``image_field``. Other copies of the old URL, for example in Text Editor
-	content, emails and print formats, stay.
+	Also changes the parent's ``image_field`` and the Attach field of the file. Other copies of the
+	old URL, for example in Text Editor content, emails and print formats, stay.
 	"""
 	s3 = S3Operations()
 	files = frappe.get_all(
@@ -634,7 +634,14 @@ def rewrite_public_file_url(s3, file_name):
 	file = frappe.db.get_value(
 		"File",
 		file_name,
-		["file_url", "is_private", "s3_object_key", "attached_to_doctype", "attached_to_name"],
+		[
+			"file_url",
+			"is_private",
+			"s3_object_key",
+			"attached_to_doctype",
+			"attached_to_name",
+			"attached_to_field",
+		],
 		as_dict=True,
 		for_update=True,
 	)
@@ -653,12 +660,22 @@ def rewrite_public_file_url(s3, file_name):
 	# Change file info without triggering any hooks, like file_upload_to_s3
 	frappe.db.set_value("File", file_name, "file_url", new_file_url, update_modified=False)
 	if file.attached_to_doctype and file.attached_to_name:
-		image_field = frappe.get_meta(file.attached_to_doctype).get("image_field")
-		parent_image = image_field and frappe.db.get_value(
-			file.attached_to_doctype, file.attached_to_name, image_field
-		)
-		if parent_image == file.file_url:
-			frappe.db.set_value(file.attached_to_doctype, file.attached_to_name, image_field, new_file_url)
+		rewrite_parent_file_urls(file, new_file_url)
+
+
+def rewrite_parent_file_urls(file, new_file_url):
+	"""Change the parent's ``image_field`` and ``attached_to_field``, if they have the old URL."""
+	meta = frappe.get_meta(file.attached_to_doctype)
+	# attached_to_field can be a field of a child table. The parent does not have it.
+	fieldnames = {
+		fieldname
+		for fieldname in (meta.image_field, file.attached_to_field)
+		if fieldname and meta.has_field(fieldname)
+	}
+	for fieldname in fieldnames:
+		value = frappe.db.get_value(file.attached_to_doctype, file.attached_to_name, fieldname)
+		if value == file.file_url:
+			frappe.db.set_value(file.attached_to_doctype, file.attached_to_name, fieldname, new_file_url)
 
 
 def protect_s3_fields(doc, method):

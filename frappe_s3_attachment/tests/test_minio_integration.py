@@ -600,3 +600,36 @@ class TestMinioIntegration(IntegrationTestCase):
 
 		with self.assertRaises(frappe.DoesNotExistError):
 			controller.download_public_file(bucket=self.bucket_name, key=file_doc.s3_object_key)
+
+	def test_minio_mode_change_rewrites_attach_field_of_parent(self):
+		"""For example a logo in an Attach Image field, which is not the parent's image_field."""
+		file_doc = self._upload("minio-mode-change-banner.png", "banner", is_private=0)
+		old_banner = frappe.db.get_single_value("Website Settings", "banner_image")
+		frappe.db.set_single_value("Website Settings", "banner_image", file_doc.file_url)
+		file_doc.db_set(
+			{
+				"attached_to_doctype": "Website Settings",
+				"attached_to_name": "Website Settings",
+				"attached_to_field": "banner_image",
+			}
+		)
+		# A File of an Attach field in a child table has the field of the child, not of the parent.
+		child_doc = self._upload("minio-mode-change-child.png", "child", is_private=0)
+		child_doc.db_set(
+			{
+				"attached_to_doctype": "Website Settings",
+				"attached_to_name": "Website Settings",
+				"attached_to_field": "field_of_child_table",
+			}
+		)
+		self.addCleanup(frappe.db.commit)
+		self.addCleanup(frappe.db.set_single_value, "Website Settings", "banner_image", old_banner)
+
+		self.settings.download_mode = "Proxy"
+		controller.rewrite_public_file_urls()
+
+		file_doc.reload()
+		self.assertIn("controller.download_public_file?", file_doc.file_url)
+		self.assertEqual(frappe.db.get_single_value("Website Settings", "banner_image"), file_doc.file_url)
+		child_doc.reload()
+		self.assertIn("controller.download_public_file?", child_doc.file_url)
