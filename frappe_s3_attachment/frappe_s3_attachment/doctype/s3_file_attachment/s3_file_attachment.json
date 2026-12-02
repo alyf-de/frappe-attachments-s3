@@ -12,7 +12,9 @@
   "allow_direct_upload",
   "credentials_section",
   "bucket_name",
+  "download_mode",
   "public_bucket_name",
+  "public_download_mode",
   "access_key",
   "secret_key",
   "section_break_7",
@@ -133,6 +135,23 @@
    "label": "Public Bucket Name"
   },
   {
+   "default": "Redirect",
+   "description": "Redirect: browsers download files directly from S3. Proxy: Frappe streams each download from S3, for buckets that browsers cannot reach. Proxy downloads hold a server worker for the whole transfer and do not support Range requests (no video seeking).",
+   "fieldname": "download_mode",
+   "fieldtype": "Select",
+   "label": "Download Mode",
+   "options": "Redirect\nProxy"
+  },
+  {
+   "default": "Redirect",
+   "depends_on": "public_bucket_name",
+   "description": "Download Mode of the Public Bucket.",
+   "fieldname": "public_download_mode",
+   "fieldtype": "Select",
+   "label": "Public Download Mode",
+   "options": "Redirect\nProxy"
+  },
+  {
    "default": "0",
    "description": "Let browsers upload files directly to S3 with a presigned POST. The bucket needs a CORS rule that allows POST from this site.",
    "fieldname": "allow_direct_upload",
@@ -142,7 +161,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-06 04:14:56.302833",
+ "modified": "2026-11-06 04:15:21.209083",
  "modified_by": "Administrator",
  "module": "Frappe S3 Attachment",
  "name": "S3 File Attachment",
