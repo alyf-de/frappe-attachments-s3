@@ -17,6 +17,24 @@ The **v16** line supports Frappe v16 (Python 3.14+). It ships custom endpoint su
 8. Optional proxy mode for buckets that browsers cannot reach, for example a bucket on a private network. See [Proxy mode](#proxy-mode).
 9. When _Is Private_ changes on a **File** in S3, the object follows: with a _Public Bucket Name_, it moves to the other bucket; without one, its ACL changes between `private` and `public-read`. The _File URL_ changes accordingly.
 
+#### Direct upload from the browser
+
+Files that are larger than the request size limit in front of Frappe cannot go through `upload_file`. With _Allow Direct Upload_ on **S3 File Attachment**, the browser can upload them directly to S3 with a presigned POST:
+
+```js
+const file_doc = await frappe_s3_attachment.upload(file, { doctype: "ToDo", docname: "abc123", is_private: 1 });
+```
+
+1. `upload_start` does the checks of `upload_file` (write permission on the document, guest uploads, _Allowed File Extensions_, _Max File Size_ in **System Settings**) and returns a presigned POST for one new, temporary object key. The POST is valid for one hour and accepts only the announced size and content type.
+2. The browser uploads the file to S3.
+3. `upload_complete` takes only the token from step 1, checks that the object exists, copies it to its permanent key, and creates the **File**. A replay of the POST writes only to the temporary key, so it cannot change the file.
+
+The attach dialog in Desk does not use this. Call the helper from your own buttons or pages.
+
+- The bucket needs a CORS rule that allows `POST` from the site's origin.
+- Objects of uploads that do not complete stay in the bucket under `direct-upload/`. Add a lifecycle rule for this prefix if you need to remove them.
+- Direct uploads are not optimized (for example image resizing).
+
 #### Installation
 
 1. `bench get-app https://github.com/alyf-de/frappe-attachments-s3 --branch version-16`

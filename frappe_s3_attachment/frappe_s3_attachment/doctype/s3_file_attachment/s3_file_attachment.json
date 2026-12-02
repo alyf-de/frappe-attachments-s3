@@ -9,6 +9,7 @@
   "delete_file_from_cloud",
   "column_break_bngr",
   "signed_url_expiry_time",
+  "allow_direct_upload",
   "credentials_section",
   "bucket_name",
   "download_mode",
@@ -149,6 +150,13 @@
    "fieldtype": "Select",
    "label": "Public Download Mode",
    "options": "Redirect\nProxy"
+  },
+  {
+   "default": "0",
+   "description": "Let browsers upload files directly to S3 with a presigned POST. The bucket needs a CORS rule that allows POST from this site.",
+   "fieldname": "allow_direct_upload",
+   "fieldtype": "Check",
+   "label": "Allow Direct Upload"
   }
  ],
  "issingle": 1,
