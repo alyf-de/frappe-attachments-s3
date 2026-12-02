@@ -1,5 +1,6 @@
 import os
 import urllib.parse
+from contextlib import suppress
 from functools import partial
 from unittest.mock import MagicMock, call, patch
 
@@ -1536,9 +1537,10 @@ class TestUploadTransaction(IntegrationTestCase):
 			).insert()
 			local_path = s3.upload_files_to_s3_with_key.call_args.args[0]
 			self.addCleanup(os.remove, local_path)
+			# Frappe logs the error of a rollback callback; older versions raise it.
 			with (
 				patch("frappe_s3_attachment.controller.os.remove", side_effect=PermissionError),
-				self.assertRaises(PermissionError),
+				suppress(PermissionError),
 			):
 				frappe.db.rollback()
 
