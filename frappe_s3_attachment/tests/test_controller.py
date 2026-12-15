@@ -741,16 +741,66 @@ class TestControllerCharacterization(IntegrationTestCase):
 
 	def test_get_content_keeps_binary_content_as_bytes(self):
 		self.mock_s3_client.get_object.return_value = {
-			"Body": MagicMock(read=MagicMock(return_value=b"\x89PNG\xff"))
+			"Body": MagicMock(read=MagicMock(return_value=b"\x89PNG\r\n\x1a\n\x00\xff"))
 		}
 		file_doc = self._s3_file("https://s3.local/test-bucket/2026/a.txt")
 
-		self.assertEqual(file_doc.get_content(), b"\x89PNG\xff")
+		self.assertEqual(file_doc.get_content(), b"\x89PNG\r\n\x1a\n\x00\xff")
+
+	def test_get_content_without_encodings_keeps_text_as_bytes(self):
+		self.mock_s3_client.get_object.return_value = {
+			"Body": MagicMock(read=MagicMock(return_value=b"hello"))
+		}
+		file_doc = self._s3_file("https://s3.local/test-bucket/2026/a.txt")
+
+		self.assertEqual(file_doc.get_content(encodings=()), b"hello")
+
+	def test_get_content_uses_given_encodings(self):
+		self.mock_s3_client.get_object.return_value = {
+			"Body": MagicMock(read=MagicMock(return_value=b"\xef\xbb\xbfhello"))
+		}
+		file_doc = self._s3_file("https://s3.local/test-bucket/2026/a.txt")
+
+		self.assertEqual(file_doc.get_content(encodings=["utf-8-sig"]), "hello")
+
+	def test_get_content_tries_next_encoding_after_failure(self):
+		self.mock_s3_client.get_object.return_value = {
+			"Body": MagicMock(read=MagicMock(return_value="café".encode("cp1252")))
+		}
+		file_doc = self._s3_file("https://s3.local/test-bucket/2026/a.txt")
+
+		self.assertEqual(file_doc.get_content(encodings=["utf-8", "cp1252"]), "café")
+
+	def test_get_content_removes_bom_by_default(self):
+		self.mock_s3_client.get_object.return_value = {
+			"Body": MagicMock(read=MagicMock(return_value=b"\xef\xbb\xbfhello"))
+		}
+		file_doc = self._s3_file("https://s3.local/test-bucket/2026/a.txt")
+
+		self.assertEqual(file_doc.get_content(), "hello")
 
 	def test_get_content_of_local_file_uses_core(self):
 		file_doc = controller.S3File({"doctype": "File", "file_name": "a.txt", "content": "local"})
 
 		self.assertEqual(file_doc.get_content(), "local")
+		self.mock_s3_client.get_object.assert_not_called()
+
+	def test_get_content_of_local_file_passes_encodings_to_core(self):
+		file_name = f"get-content-{frappe.generate_hash(length=8)}.txt"
+		file_path = frappe.get_site_path("private", "files", file_name)
+		with open(file_path, "wb") as f:
+			f.write(b"local")
+		self.addCleanup(os.remove, file_path)
+		file_doc = controller.S3File(
+			{
+				"doctype": "File",
+				"file_name": file_name,
+				"file_url": f"/private/files/{file_name}",
+				"is_private": 1,
+			}
+		)
+
+		self.assertEqual(file_doc.get_content(encodings=()), b"local")
 		self.mock_s3_client.get_object.assert_not_called()
 
 

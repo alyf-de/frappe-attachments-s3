@@ -16,7 +16,12 @@ from botocore.exceptions import ClientError
 from frappe import _
 from frappe.core.api.file import get_max_file_size
 from frappe.core.doctype.access_log.access_log import make_access_log
-from frappe.core.doctype.file.file import File, MaxFileSizeReachedError
+from frappe.core.doctype.file.file import (
+	FILE_ENCODING_OPTIONS,
+	OLE_FILE_SIGNATURE,
+	File,
+	MaxFileSizeReachedError,
+)
 from frappe.core.doctype.file.utils import generate_file_name
 from frappe.handler import ALLOWED_MIMETYPES, check_write_permission
 from frappe.utils import cint, get_files_path, get_link_to_form
@@ -357,20 +362,31 @@ class S3File(File):
 			# A public file in proxy mode
 			self.file_url = encoded_file_url
 
-	def get_content(self) -> bytes | str:
-		"""Read the content of S3 files from S3. Core opens ``file_url`` as a local path, which fails for S3 URLs."""
+	def get_content(self, encodings=None) -> bytes | str:
+		"""Read the content of S3 files from S3. Core opens ``file_url`` as a local path, which fails for S3 URLs.
+
+		Like core, keep binary files as bytes and decode text files with the first of *encodings* that works.
+		Pass an empty list of *encodings* to get bytes.
+		"""
 		key = self.s3_object_key
 		if not key:
-			return super().get_content()
+			return super().get_content(encodings=encodings)
 
 		s3 = S3Operations()
 		bucket = s3.get_bucket_of_file(self.file_url, key)
 		self._content = s3.S3_CLIENT.get_object(Bucket=bucket, Key=key)["Body"].read()
-		try:
-			# Like core: str for text files, bytes for binary files
-			self._content = self._content.decode()
-		except UnicodeDecodeError:
-			pass
+		is_binary = filetype.guess(self._content) or self._content.startswith(OLE_FILE_SIGNATURE)
+		if is_binary:
+			return self._content
+
+		if encodings is None:
+			encodings = FILE_ENCODING_OPTIONS
+		for encoding in encodings:
+			try:
+				self._content = self._content.decode(encoding)
+				break
+			except UnicodeDecodeError:
+				continue
 		return self._content
 
 
