@@ -792,7 +792,12 @@ class TestControllerCharacterization(IntegrationTestCase):
 			f.write(b"local")
 		self.addCleanup(os.remove, file_path)
 		file_doc = controller.S3File(
-			{"doctype": "File", "file_name": file_name, "file_url": f"/private/files/{file_name}"}
+			{
+				"doctype": "File",
+				"file_name": file_name,
+				"file_url": f"/private/files/{file_name}",
+				"is_private": 1,
+			}
 		)
 
 		self.assertEqual(file_doc.get_content(encodings=()), b"local")
