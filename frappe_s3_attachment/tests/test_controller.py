@@ -763,6 +763,22 @@ class TestControllerCharacterization(IntegrationTestCase):
 
 		self.assertEqual(file_doc.get_content(encodings=["utf-8-sig"]), "hello")
 
+	def test_get_content_tries_next_encoding_after_failure(self):
+		self.mock_s3_client.get_object.return_value = {
+			"Body": MagicMock(read=MagicMock(return_value="café".encode("cp1252")))
+		}
+		file_doc = self._s3_file("https://s3.local/test-bucket/2026/a.txt")
+
+		self.assertEqual(file_doc.get_content(encodings=["utf-8", "cp1252"]), "café")
+
+	def test_get_content_removes_bom_by_default(self):
+		self.mock_s3_client.get_object.return_value = {
+			"Body": MagicMock(read=MagicMock(return_value=b"\xef\xbb\xbfhello"))
+		}
+		file_doc = self._s3_file("https://s3.local/test-bucket/2026/a.txt")
+
+		self.assertEqual(file_doc.get_content(), "hello")
+
 	def test_get_content_of_local_file_uses_core(self):
 		file_doc = controller.S3File({"doctype": "File", "file_name": "a.txt", "content": "local"})
 
