@@ -7,255 +7,391 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Frappe S3 Attachment VERSION\n"
 "Report-Msgid-Bugs-To: hallo@alyf.de\n"
-"POT-Creation-Date: 2026-10-16 21:56+0053\n"
-"PO-Revision-Date: 2026-10-16 21:56+0053\n"
+"POT-Creation-Date: 2026-12-29 19:47+0553\n"
+"PO-Revision-Date: 2026-12-29 19:47+0553\n"
 "Last-Translator: hallo@alyf.de\n"
 "Language-Team: hallo@alyf.de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.13.1\n"
+"Generated-By: Babel 2.18.0\n"
 
-#. Label of a Data field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:22
+#. Label of the access_key (Data) field in DocType 'S3 File Attachment'
+#: frappe_s3_attachment/controller.py:82
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:92
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:67
 msgid "Access Key"
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:230
-msgid "Access denied: Could not delete file"
+#. Label of the allow_direct_upload (Check) field in DocType 'S3 File
+#. Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:159
+msgid "Allow Direct Upload"
 msgstr ""
 
-#. Label of a Data field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#. Label of the bucket_name (Data) field in DocType 'S3 File Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:47
 msgid "Bucket Name"
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:582
+#: frappe_s3_attachment/controller.py:999
+#, python-brace-format
 msgid "Could not delete S3 object after moving file {0}"
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:500
+#: frappe_s3_attachment/controller.py:307
+#: frappe_s3_attachment/controller.py:489
+#: frappe_s3_attachment/controller.py:1134
+#: frappe_s3_attachment/controller.py:1143
+#, python-brace-format
+msgid "Could not delete S3 object {0}"
+msgstr ""
+
+#: frappe_s3_attachment/controller.py:923
+#, python-brace-format
 msgid "Could not move {0} to {1}. See the Error Log for details."
 msgstr ""
 
-#. Label of a Check field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
-msgid "Delete file from cloud "
+#. Label of the delete_file_from_cloud (Check) field in DocType 'S3 File
+#. Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:41
+msgid "Delete file from cloud"
 msgstr ""
 
-#. Label of a Link field in DocType 'S3 Ignored DocType Row'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_ignored_doctype_row/s3_ignored_doctype_row.json
+#. Description of the 'Delete file from cloud' (Check) field in DocType 'S3
+#. File Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:38
+msgid "Delete the S3 object when its File is deleted. If you turn this off, deleted files stay in the bucket and you must delete the object manually, for example for an erasure request. The credentials need s3:DeleteObject. If bucket versioning is on, a delete only adds a delete marker: add a lifecycle rule that removes old versions."
+msgstr ""
+
+#: frappe_s3_attachment/controller.py:1022
+msgid "Direct upload to S3 is not allowed."
+msgstr ""
+
+#. Label of the doctype_name (Link) field in DocType 'S3 Ignored DocType Row'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_ignored_doctype_row/s3_ignored_doctype_row.json:16
 msgid "DocType"
 msgstr ""
 
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:34
+#: frappe_s3_attachment/public/js/file.js:50
+#: frappe_s3_attachment/public/js/file.js:51
+msgid "Download"
+msgstr ""
+
+#. Label of the download_mode (Select) field in DocType 'S3 File Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:142
+msgid "Download Mode"
+msgstr ""
+
+#. Description of the 'Public Download Mode' (Select) field in DocType 'S3 File
+#. Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:148
+msgid "Download Mode of the Public Bucket."
+msgstr ""
+
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:88
+#, python-brace-format
 msgid "Enter a valid HTTPS URL in {0}, for example: {1}."
 msgstr ""
 
 #. Description of the 'ignored_doctypes' (Table) field in DocType 'S3 File
 #. Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:118
 msgid "Exclude these DocTypes from the automatic S3 attachment upload and store their attachments locally."
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:221
+#: frappe_s3_attachment/controller.py:297
 msgid "File Upload Failed. Please try again."
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:457
+#: frappe_s3_attachment/controller.py:1033
+#, python-brace-format
+msgid "File size exceeded the maximum allowed size of {0} MB"
+msgstr ""
+
+#: frappe_s3_attachment/controller.py:880
+#: frappe_s3_attachment/controller.py:1027
+#, python-brace-format
 msgid "Files attached to {0} are kept locally."
 msgstr ""
 
-#. Label of a Data field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#. Label of the folder_name (Data) field in DocType 'S3 File Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:64
 msgid "Folder Name"
 msgstr ""
 
-#: frappe_s3_attachment/config/desktop.py:11
-msgid "Frappe S3 Attachment"
-msgstr ""
-
-#. Label of a Section Break field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#. Label of the general_configuration (Section Break) field in DocType 'S3 File
+#. Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:34
 msgid "General Configuration"
 msgstr ""
 
-#. Label of a Section Break field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#: frappe_s3_attachment/controller.py:1187
+#, python-brace-format
+msgid "Guests are not allowed to upload files for {0} Doctype"
+msgstr ""
+
+#. Label of the ignored_doctypes_section (Section Break) field in DocType 'S3
+#. File Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:115
 msgid "Ignored DocTypes"
 msgstr ""
 
-#. Description of the 'S3 Endoint URL' (Data) field in DocType 'S3 File
+#. Description of the 'S3 Endpoint URL' (Data) field in DocType 'S3 File
 #. Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:95
 msgid "Leave blank for AWS. For Hetzner set for example: <b>https://nbg1.your-objectstorage.com</b>."
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:491
+#. Description of the 'Allow Direct Upload' (Check) field in DocType 'S3 File
+#. Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:156
+msgid "Let browsers upload files directly to S3 with a presigned POST. The bucket needs a CORS rule that allows POST from this site."
+msgstr ""
+
+#: frappe_s3_attachment/controller.py:914
 msgid "Local Storage"
 msgstr ""
 
-#. Label of a Button field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#. Label of the migrate_existing_files (Button) field in DocType 'S3 File
+#. Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:83
 msgid "Migrate Existing Files"
 msgstr ""
 
-#. Label of a Section Break field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#. Label of the section_break_10 (Section Break) field in DocType 'S3 File
+#. Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:78
 msgid "Migration"
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:415
+#: frappe_s3_attachment/controller.py:668
+#, python-brace-format
 msgid "Migration of local files to S3 has been queued. This may take a while for large sites. Track progress in {0}."
 msgstr ""
 
-#: frappe_s3_attachment/public/js/file.js:6
+#: frappe_s3_attachment/install.py:29
+msgid "Move all files from S3 to local storage before you uninstall this app."
+msgstr ""
+
+#: frappe_s3_attachment/public/js/file.js:9
 msgid "Move to Local Storage"
 msgstr ""
 
-#: frappe_s3_attachment/public/js/file.js:16
+#: frappe_s3_attachment/public/js/file.js:19
 msgid "Move to S3"
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:509
+#: frappe_s3_attachment/controller.py:932
+#, python-brace-format
 msgid "Moved {0} to {1}."
 msgstr ""
 
-#: frappe_s3_attachment/public/js/file.js:36
+#: frappe_s3_attachment/public/js/file.js:39
 msgid "Moving the file in the background..."
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:492
+#: frappe_s3_attachment/controller.py:915
+#, python-brace-format
 msgid "Moving {0} to {1}"
 msgstr ""
 
 #. Description of the 'Public Bucket Name' (Data) field in DocType 'S3 File
 #. Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:132
 msgid "Optional bucket for public files. Must be publicly readable. If empty, public files go to Bucket Name with a public-read ACL."
 msgstr ""
 
-#. Label of a Data field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#. Option for the 'Download Mode' (Select) field in DocType 'S3 File
+#. Attachment'
+#. Option for the 'Public Download Mode' (Select) field in DocType 'S3 File
+#. Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:143
+msgid "Proxy"
+msgstr ""
+
+#. Label of the public_bucket_name (Data) field in DocType 'S3 File Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:135
 msgid "Public Bucket Name"
 msgstr ""
 
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.js:10
+#. Label of the public_download_mode (Select) field in DocType 'S3 File
+#. Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:151
+msgid "Public Download Mode"
+msgstr ""
+
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.js:12
 msgid "Queuing S3 migration..."
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:491
+#. Option for the 'Download Mode' (Select) field in DocType 'S3 File
+#. Attachment'
+#. Option for the 'Public Download Mode' (Select) field in DocType 'S3 File
+#. Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:143
+msgid "Redirect"
+msgstr ""
+
+#. Description of the 'Download Mode' (Select) field in DocType 'S3 File
+#. Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:139
+msgid "Redirect: browsers download files directly from S3. Proxy: Frappe streams each download from S3, for buckets that browsers cannot reach. Proxy downloads hold a server worker for the whole transfer and do not support Range requests (no video seeking)."
+msgstr ""
+
+#: frappe_s3_attachment/controller.py:914
 msgid "S3"
 msgstr ""
 
-#. Label of a Section Break field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#. Label of the credentials_section (Section Break) field in DocType 'S3 File
+#. Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:109
 msgid "S3 API Credentials"
 msgstr ""
 
-#. Label of a Data field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#. Label of the region_name (Data) field in DocType 'S3 File Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:58
 msgid "S3 Bucket Region Name"
 msgstr ""
 
-#. Label of a Data field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
-msgid "S3 Endoint URL"
-msgstr ""
-
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:35
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:42
+#. Label of the endpoint_url (Data) field in DocType 'S3 File Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:98
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:89
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:96
 msgid "S3 Endpoint URL"
 msgstr ""
 
 #. Name of a DocType
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#: frappe_s3_attachment/controller.py:84
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:167
 msgid "S3 File Attachment"
 msgstr ""
 
 #. Name of a DocType
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_ignored_doctype_row/s3_ignored_doctype_row.json
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_ignored_doctype_row/s3_ignored_doctype_row.json:29
 msgid "S3 Ignored DocType Row"
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:420
-#: frappe_s3_attachment/controller.py:432
+#: frappe_s3_attachment/controller.py:672
+#: frappe_s3_attachment/controller.py:684
 msgid "S3 Migration"
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:389
+#: frappe_s3_attachment/controller.py:641
+#, python-brace-format
 msgid "S3 migration failed for file {0}"
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:428
+#: frappe_s3_attachment/controller.py:680
+#, python-brace-format
 msgid "S3 migration is already queued or running. Track progress in {0}."
 msgstr ""
 
-#. Label of a Password field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:22
+#: frappe_s3_attachment/controller.py:296
+msgid "S3 upload failed"
+msgstr ""
+
+#. Label of the secret_key (Password) field in DocType 'S3 File Attachment'
+#: frappe_s3_attachment/controller.py:83
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:103
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:67
 msgid "Secret Key"
 msgstr ""
 
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:21
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:66
+#, python-brace-format
 msgid "Set both {0} and {1}, or leave both empty."
 msgstr ""
 
-#. Label of a Int field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#: frappe_s3_attachment/controller.py:81
+#, python-brace-format
+msgid "Set {0} and {1} in {2}."
+msgstr ""
+
+#. Label of the signed_url_expiry_time (Int) field in DocType 'S3 File
+#. Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:71
 msgid "Signed URL expiry time"
 msgstr ""
 
 #. Name of a role
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:176
 msgid "System Manager"
 msgstr ""
 
-#: frappe_s3_attachment/public/js/file.js:10
+#: frappe_s3_attachment/controller.py:1112
+msgid "The file in S3 does not have the announced size."
+msgstr ""
+
+#: frappe_s3_attachment/controller.py:1110
+msgid "The file is not in S3 yet. Upload it first."
+msgstr ""
+
+#: frappe_s3_attachment/public/js/file.js:13
 msgid "This downloads the file from S3 to this server and deletes it from S3. The file URL changes, so links to the old URL stop working."
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:485
+#: frappe_s3_attachment/controller.py:908
 msgid "This file is already being moved."
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:468
+#: frappe_s3_attachment/controller.py:891
 msgid "This file is not stored in S3."
 msgstr ""
 
-#: frappe_s3_attachment/controller.py:455
+#: frappe_s3_attachment/controller.py:878
 msgid "This file is not stored locally."
 msgstr ""
 
-#: frappe_s3_attachment/public/js/file.js:20
+#: frappe_s3_attachment/controller.py:836
+msgid "This file shares its S3 object with other files, so you cannot change its privacy."
+msgstr ""
+
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.js:7
+msgid "This uploads local files to S3 and deletes them from this server. Take a backup first."
+msgstr ""
+
+#: frappe_s3_attachment/public/js/file.js:23
 msgid "This uploads the file to S3 and deletes it from this server. The file URL changes, so links to the old URL stop working."
 msgstr ""
 
-#. Label of a Int field in DocType 'S3 File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#. Label of the timeout_for_migration_job (Int) field in DocType 'S3 File
+#. Attachment'
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:128
 msgid "Timeout for Migration Job"
 msgstr ""
 
-#. Description of the 'Delete file from cloud ' (Check) field in DocType 'S3
-#. File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
-msgid "Toggle whether files that are deleted in the app will also be deleted in the S3 bucket."
+#: frappe_s3_attachment/public/js/direct_upload.js:24
+#, python-brace-format
+msgid "Upload to S3 failed with status {0}."
+msgstr ""
+
+#: frappe_s3_attachment/controller.py:1054
+msgid "You can only upload JPG, PNG, GIF, PDF, TXT, CSV or Microsoft documents."
+msgstr ""
+
+#: frappe_s3_attachment/controller.py:800
+msgid "You cannot change the S3 object of a file."
+msgstr ""
+
+#: frappe_s3_attachment/controller.py:136
+msgid "Your storage does not allow changing the permission of a file. Set a Public Bucket Name, or set Download Mode to Proxy."
 msgstr ""
 
 #. Description of the 'Signed URL expiry time' (Int) field in DocType 'S3 File
 #. Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:68
 msgid "in seconds"
 msgstr ""
 
 #. Description of the 'Timeout for Migration Job' (Int) field in DocType 'S3
 #. File Attachment'
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json:125
 msgid "in seconds. Increase for very large datasets. Defaults to 1500 s if not set. Rerun migration, if not all files were uploaded before timeout."
 msgstr ""
 
-#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:41
+#: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:95
+#, python-brace-format
 msgid "{0} must not include query strings or fragments."
 msgstr ""
 

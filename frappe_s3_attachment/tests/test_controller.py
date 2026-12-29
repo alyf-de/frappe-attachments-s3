@@ -1,7 +1,7 @@
 import os
 import urllib.parse
 from functools import partial
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock, patch
 
 import frappe
 from botocore.exceptions import ClientError
@@ -517,46 +517,6 @@ class TestControllerCharacterization(IntegrationTestCase):
 				mock_s3_ops.upload_files_to_s3_with_key.assert_not_called()
 				self.assertEqual(doc.file_url, "/private/files/my.pdf")
 
-	def test_file_upload_to_s3_updates_image_field_when_present(self):
-		doc = frappe._dict(
-			{
-				"name": "FILE-TEST-2",
-				"file_url": "/public/files/logo.png",
-				"attached_to_doctype": "Website Settings",
-				"attached_to_name": "Website Settings",
-				"file_name": "logo.png",
-				"is_private": 0,
-			}
-		)
-		mock_s3_ops = MagicMock()
-		mock_s3_ops.is_ignored_doctype.return_value = False
-		mock_s3_ops.upload_files_to_s3_with_key.return_value = "shop/path/logo.png"
-		mock_s3_ops.get_file_url.return_value = "https://s3.local/test-bucket/shop/path/logo.png"
-		with (
-			patch("frappe_s3_attachment.controller.S3Operations", return_value=mock_s3_ops),
-			patch("frappe_s3_attachment.controller.frappe.db.set_value") as set_value,
-			patch(
-				"frappe_s3_attachment.controller.frappe.get_meta",
-				return_value={"image_field": "brand_image"},
-			),
-		):
-			controller.file_upload_to_s3(doc, "after_insert")
-
-		self.assertEqual(doc.file_url, "https://s3.local/test-bucket/shop/path/logo.png")
-		self.assertEqual(doc.s3_object_key, "shop/path/logo.png")
-		self.assertIsNone(doc.content_hash)
-		set_value.assert_has_calls(
-			[
-				call(
-					"File",
-					"FILE-TEST-2",
-					{"file_url": doc.file_url, "s3_object_key": "shop/path/logo.png", "content_hash": None},
-					update_modified=False,
-				),
-				call("Website Settings", "Website Settings", "brand_image", doc.file_url),
-			]
-		)
-
 	def test_file_upload_to_s3_encodes_private_url(self):
 		doc = frappe._dict(
 			{
@@ -583,36 +543,6 @@ class TestControllerCharacterization(IntegrationTestCase):
 		parsed_url = urllib.parse.urlparse(doc.file_url)
 		self.assertEqual(parsed_url.path, "/api/method/frappe_s3_attachment.controller.generate_file")
 		self.assertEqual(urllib.parse.parse_qs(parsed_url.query), {"key": [key]})
-
-	def test_move_to_s3_keeps_other_parent_image(self):
-		doc = frappe._dict(
-			{
-				"name": "FILE-TEST-3",
-				"file_url": "/files/old.png",
-				"attached_to_doctype": "Website Settings",
-				"attached_to_name": "Website Settings",
-				"file_name": "old.png",
-				"is_private": 0,
-			}
-		)
-		mock_s3_ops = MagicMock()
-		mock_s3_ops.is_ignored_doctype.return_value = False
-		mock_s3_ops.upload_files_to_s3_with_key.return_value = "shop/path/old.png"
-		mock_s3_ops.S3_CLIENT.meta.endpoint_url = "https://s3.local"
-		mock_s3_ops.get_bucket.return_value = "test-bucket"
-		with (
-			patch("frappe_s3_attachment.controller.S3Operations", return_value=mock_s3_ops),
-			patch("frappe_s3_attachment.controller.frappe.db.set_value") as set_value,
-			patch("frappe_s3_attachment.controller.frappe.db.get_value", return_value="/files/current.png"),
-			patch(
-				"frappe_s3_attachment.controller.frappe.get_meta",
-				return_value={"image_field": "brand_image"},
-			),
-		):
-			controller.file_upload_to_s3(doc, "move_to_s3")
-
-		parent_calls = [c for c in set_value.call_args_list if c.args[0] == "Website Settings"]
-		self.assertEqual(parent_calls, [])
 
 	def test_delete_from_cloud_uses_s3_object_key(self):
 		self.settings.delete_file_from_cloud = 1
@@ -1615,10 +1545,11 @@ class TestUploadTransaction(IntegrationTestCase):
 			self.addCleanup(frappe.db.commit)
 			self.addCleanup(frappe.db.delete, "File", {"name": file.name})
 			s3.is_ignored_doctype.return_value = False
-			# For example a File attached to a DocType of an uninstalled app.
+			# A step after the upload fails, for example the update of the parent.
 			with (
 				patch(
-					"frappe_s3_attachment.controller.frappe.get_meta", side_effect=frappe.DoesNotExistError
+					"frappe_s3_attachment.controller.update_parent_file_urls",
+					side_effect=frappe.DoesNotExistError,
 				),
 				self.assertRaises(frappe.DoesNotExistError),
 			):
@@ -1796,3 +1727,117 @@ class TestDirectUpload(IntegrationTestCase):
 
 		self.assertTrue(frappe.db.exists("File", file_doc.name))
 		log_error.assert_called_once()
+
+
+class TestEncodedKeys(UnitTestCase):
+	def test_url_survives_desk_encode_uri(self):
+		query = controller.encode_url_query({"key": "2026/05/Sales Invoice/a.pdf"})
+
+		self.assertNotIn("%", query)
+		self.assertEqual(urllib.parse.parse_qs(query), {"key": ["2026/05/Sales Invoice/a.pdf"]})
+
+	def test_stored_url_encoded_twice_still_finds_the_key(self):
+		candidates = list(controller.get_key_candidates("2026%2F05%2Fa.pdf"))
+
+		self.assertEqual(candidates, ["2026%2F05%2Fa.pdf", "2026/05/a.pdf"])
+
+
+class TestParentFileUrls(IntegrationTestCase):
+	def test_attaching_a_file_keeps_the_record_image(self):
+		contact = frappe.get_doc(
+			{"doctype": "Contact", "first_name": frappe.generate_hash(), "image": "/files/photo.png"}
+		).insert()
+		doc = frappe._dict(
+			{
+				"name": "FILE-TEST-IMAGE",
+				"file_url": "/private/files/contract.pdf",
+				"attached_to_doctype": "Contact",
+				"attached_to_name": contact.name,
+				"file_name": "contract.pdf",
+				"is_private": 1,
+			}
+		)
+		s3 = MagicMock()
+		s3.is_ignored_doctype.return_value = False
+		s3.upload_files_to_s3_with_key.return_value = "key/contract.pdf"
+		s3.get_file_url.return_value = "https://s3.local/test-bucket/key/contract.pdf"
+		# The doc is not in the database, so drop the cleanup of its upload.
+		self.addCleanup(frappe.db.after_commit.reset)
+		self.addCleanup(frappe.db.after_rollback.reset)
+
+		with patch("frappe_s3_attachment.controller.S3Operations", return_value=s3):
+			controller.file_upload_to_s3(doc, "after_insert")
+
+		self.assertEqual(frappe.db.get_value("Contact", contact.name, "image"), "/files/photo.png")
+
+	def test_child_table_attach_field_follows_the_file(self):
+		parent, child_row = frappe.generate_hash(), frappe.generate_hash()
+		meta = MagicMock(is_virtual=False, image_field=None)
+		meta.get.return_value = []
+		meta.get_table_fields.return_value = [frappe._dict(options="Child")]
+		child_meta = MagicMock(is_virtual=False)
+		child_meta.get.return_value = [frappe._dict(fieldname="attachment")]
+		file = frappe._dict(attached_to_doctype="ToDo", attached_to_name=parent)
+
+		with (
+			patch(
+				"frappe_s3_attachment.controller.frappe.get_meta",
+				side_effect=lambda doctype: child_meta if doctype == "Child" else meta,
+			),
+			patch("frappe_s3_attachment.controller.frappe.db.set_value") as set_value,
+		):
+			controller.update_parent_file_urls(file, "/files/a.pdf", child_row)
+
+		set_value.assert_called_once_with(
+			"Child",
+			{"parent": parent, "parenttype": "ToDo", "attachment": "/files/a.pdf"},
+			"attachment",
+			child_row,
+		)
+
+	def test_only_fields_with_the_old_url_change(self):
+		contact = frappe.get_doc(
+			{"doctype": "Contact", "first_name": frappe.generate_hash(), "image": "/files/photo.png"}
+		).insert()
+		file = frappe._dict(attached_to_doctype="Contact", attached_to_name=contact.name)
+
+		controller.update_parent_file_urls(file, "/files/contract.pdf", "https://s3.local/contract.pdf")
+		self.assertEqual(frappe.db.get_value("Contact", contact.name, "image"), "/files/photo.png")
+
+		controller.update_parent_file_urls(file, "/files/photo.png", "https://s3.local/photo.png")
+		self.assertEqual(frappe.db.get_value("Contact", contact.name, "image"), "https://s3.local/photo.png")
+
+	def test_file_of_missing_doctype_is_skipped(self):
+		file = frappe._dict(attached_to_doctype="No Such DocType", attached_to_name="x")
+
+		controller.update_parent_file_urls(file, "/files/a", "/files/b")
+
+
+class TestObjectAclNotAllowed(UnitTestCase):
+	def set_acl(self, proxy, public):
+		s3 = MagicMock()
+		s3.S3_CLIENT.put_object_acl.side_effect = ClientError(
+			{"Error": {"Code": "AccessDenied"}}, "PutObjectAcl"
+		)
+		s3.is_proxy_mode.return_value = proxy
+		s3.is_publicly_readable.return_value = public
+		return controller.S3Operations.set_object_acl(s3, "bucket", "key", "private")
+
+	def test_ignored_when_frappe_serves_a_private_object(self):
+		self.assertFalse(self.set_acl(proxy=True, public=False))
+
+	def test_refused_when_browsers_read_the_bucket(self):
+		self.assertRaises(frappe.ValidationError, self.set_acl, proxy=False, public=False)
+
+	def test_refused_when_the_object_is_publicly_readable(self):
+		self.assertRaises(frappe.ValidationError, self.set_acl, proxy=True, public=True)
+
+
+class TestDownloadAsAttachment(UnitTestCase):
+	def test_shown_in_the_browser_by_default(self):
+		self.assertTrue(controller.get_content_disposition("a.pdf").startswith("inline;"))
+
+	def test_saved_when_asked_for(self):
+		disposition = controller.get_content_disposition("a.pdf", as_attachment=True)
+
+		self.assertTrue(disposition.startswith("attachment;"))

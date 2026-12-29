@@ -38,7 +38,7 @@
    "description": "Delete the S3 object when its File is deleted. If you turn this off, deleted files stay in the bucket and you must delete the object manually, for example for an erasure request. The credentials need s3:DeleteObject. If bucket versioning is on, a delete only adds a delete marker: add a lifecycle rule that removes old versions.",
    "fieldname": "delete_file_from_cloud",
    "fieldtype": "Check",
-   "label": "Delete file from cloud "
+   "label": "Delete file from cloud"
   },
   {
    "fieldname": "bucket_name",
@@ -95,7 +95,7 @@
    "description": "Leave blank for AWS. For Hetzner set for example: <b>https://nbg1.your-objectstorage.com</b>.",
    "fieldname": "endpoint_url",
    "fieldtype": "Data",
-   "label": "S3 Endoint URL"
+   "label": "S3 Endpoint URL"
   },
   {
    "fieldname": "secret_key",
@@ -161,7 +161,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-06 04:15:21.209083",
+ "modified": "2026-12-29 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Frappe S3 Attachment",
  "name": "S3 File Attachment",

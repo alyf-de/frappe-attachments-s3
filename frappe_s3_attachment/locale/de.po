@@ -43,8 +43,8 @@ msgstr "{0} konnte nicht nach {1} verschoben werden. Details finden Sie im Fehle
 
 #. Label of a Check field in DocType 'S3 File Attachment'
 #: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
-msgid "Delete file from cloud "
-msgstr "Datei aus der Cloud löschen "
+msgid "Delete file from cloud"
+msgstr "Datei aus der Cloud löschen"
 
 #. Label of a Link field in DocType 'S3 Ignored DocType Row'
 #: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_ignored_doctype_row/s3_ignored_doctype_row.json
@@ -88,7 +88,7 @@ msgstr "Allgemeine Konfiguration"
 msgid "Ignored DocTypes"
 msgstr "Ignorierte DocTypes"
 
-#. Description of the 'S3 Endoint URL' (Data) field in DocType 'S3 File
+#. Description of the 'S3 Endpoint URL' (Data) field in DocType 'S3 File
 #. Attachment'
 #: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
 msgid "Leave blank for AWS. For Hetzner set for example: <b>https://nbg1.your-objectstorage.com</b>."
@@ -163,7 +163,7 @@ msgstr "S3-Bucket-Regionsname"
 
 #. Label of a Data field in DocType 'S3 File Attachment'
 #: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
-msgid "S3 Endoint URL"
+msgid "S3 Endpoint URL"
 msgstr "S3-Endpunkt-URL"
 
 #: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.py:35
@@ -239,7 +239,7 @@ msgstr "Dadurch wird die Datei nach S3 hochgeladen und von diesem Server gelösc
 msgid "Timeout for Migration Job"
 msgstr "Zeitlimit für Migrations-Job"
 
-#. Description of the 'Delete file from cloud ' (Check) field in DocType 'S3
+#. Description of the 'Delete file from cloud' (Check) field in DocType 'S3
 #. File Attachment'
 #: frappe_s3_attachment/frappe_s3_attachment/doctype/s3_file_attachment/s3_file_attachment.json
 msgid "Toggle whether files that are deleted in the app will also be deleted in the S3 bucket."

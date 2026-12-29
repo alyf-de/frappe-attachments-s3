@@ -13,9 +13,18 @@ The **v16** line supports Frappe v16 (Python 3.14+). It ships custom endpoint su
 4. Delete objects in S3 when the **File** document is removed in Desk when _Delete file from cloud_ is enabled.
 5. Files are stored under `{folder}/{year}/{month}/{day}/{doctype}/{random}{extension}` (see _Folder Name_).
 6. Optional _Public Bucket Name_: public files go to this separate, publicly readable bucket without an object ACL, while the main bucket stays private. Use it for providers without object ACLs (e.g. Backblaze B2), where a single bucket is either fully public or fully private. If empty, public files go to _Bucket Name_ with a `public-read` ACL.
-7. Exclude parent DocTypes from automatic S3 upload via the **S3 Ignored DocType Row** child table on **S3 File Attachment**; **Data Import** is listed there by default (patch **v0.2.1** backfills the row on migrate if missing; you may remove it to allow **Data Import** files on S3). **Bank Statement Import** is also listed by default if it exists, because it writes back to the file on disk (patch **v0.2.2** adds it on migrate; install ERPNext before this app, or add the row manually).
+7. Exclude parent DocTypes from automatic S3 upload via the **S3 Ignored DocType Row** child table on **S3 File Attachment**; **Data Import** is listed there by default (patch **v0.2.1** backfills the row on migrate if missing; you may remove it to allow **Data Import** files on S3). **Bank Statement Import** is also listed by default if it exists, because it writes back to the file on disk. So are **Chart of Accounts Importer**, **Import Supplier Invoice**, **Package Import** and **Transaction Deletion Record**, which read their files from disk (install ERPNext before this app, or add the rows manually).
 8. Optional proxy mode for buckets that browsers cannot reach, for example a bucket on a private network. See [Proxy mode](#proxy-mode).
 9. When _Is Private_ changes on a **File** in S3, the object follows: with a _Public Bucket Name_, it moves to the other bucket; without one, its ACL changes between `private` and `public-read`. The _File URL_ changes accordingly.
+
+#### Before you use it in production
+
+- `bench backup --with-files` does not include files in S3. Turn on versioning or replication for the bucket.
+- A restored copy of a site uses the same bucket. Change the credentials or the bucket, and turn off _Delete file from cloud_, before anyone deletes files there.
+- _Migrate Existing Files_ updates image and Attach fields. It does not rewrite old URLs inside HTML, such as Text Editor content, Letter Heads and print formats.
+- Private images in S3 are not embedded into PDFs or emails the way local private images are. Test your print formats.
+- You cannot uninstall the app while files are in S3.
+- **E2E Object Storage** ignores object ACLs. Set a _Public Bucket Name_ with public _Download_ access, or keep one private bucket and set _Download Mode_ to _Proxy_. With one bucket in _Redirect_ mode, visitors cannot open public files.
 
 #### Direct upload from the browser
 
