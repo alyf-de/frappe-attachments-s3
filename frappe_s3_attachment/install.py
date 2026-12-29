@@ -1,4 +1,5 @@
 import frappe
+from frappe import _
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 
 S3_OBJECT_KEY_FIELD = "s3_object_key"
@@ -6,13 +7,26 @@ S3_OBJECT_KEY_INDEX_NAME = "s3_object_key_index"
 S3_OBJECT_KEY_LENGTH = 255
 # 191 keeps the index byte size safe under utf8mb4 across MariaDB/MySQL configurations.
 S3_OBJECT_KEY_INDEX_PREFIX = 191
-DEFAULT_IGNORED_DOCTYPES = ("Data Import", "Bank Statement Import")
+# These read their attachments from the disk, so the files must stay local.
+DISK_READING_DOCTYPES = (
+	"Chart of Accounts Importer",
+	"Import Supplier Invoice",
+	"Package Import",
+	"Transaction Deletion Record",
+)
+DEFAULT_IGNORED_DOCTYPES = ("Data Import", "Bank Statement Import", *DISK_READING_DOCTYPES)
 
 
 def after_install():
 	ensure_default_ignored_doctype()
 	ensure_s3_object_key_custom_field()
 	ensure_s3_object_key_index()
+
+
+def before_uninstall():
+	# Without this app, the URLs of S3 files stop working and their object keys are removed.
+	if frappe.db.exists("File", {S3_OBJECT_KEY_FIELD: ("is", "set")}):
+		frappe.throw(_("Move all files from S3 to local storage before you uninstall this app."))
 
 
 def after_migrate():
@@ -23,7 +37,7 @@ def after_migrate():
 def ensure_default_ignored_doctype(doctypes=DEFAULT_IGNORED_DOCTYPES):
 	settings = frappe.get_single("S3 File Attachment")
 	configured_ignored = {row.doctype_name for row in (settings.ignored_doctypes or []) if row.doctype_name}
-	# Bank Statement Import (ERPNext) writes back to the file on disk. The row is a Link, so it must exist.
+	# The row is a Link, so the DocType must exist. ERPNext is optional.
 	missing = [
 		doctype
 		for doctype in doctypes

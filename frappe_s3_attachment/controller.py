@@ -11,6 +11,7 @@ import boto3
 import filetype
 import frappe
 from boto3.s3.transfer import TransferConfig
+from botocore import UNSIGNED
 from botocore.client import Config
 from botocore.exceptions import ClientError
 from frappe import _
@@ -54,7 +55,7 @@ class S3Operations:
 		)
 		self.BUCKET = self.s3_settings_doc.bucket_name
 		self.PUBLIC_BUCKET = self.s3_settings_doc.public_bucket_name
-		self.folder_name = self.s3_settings_doc.folder_name
+		self.folder_name = (self.s3_settings_doc.folder_name or "").strip("/")
 
 	# Created on first use, so files that stay local do not need credentials.
 	@cached_property
@@ -120,11 +121,42 @@ class S3Operations:
 			return self.s3_settings_doc.public_download_mode == "Proxy"
 		return self.s3_settings_doc.download_mode == "Proxy"
 
+	def set_object_acl(self, bucket, key, acl):
+		"""Set the ACL of an object, and return whether it was set.
+
+		Some providers (e.g. E2E) refuse object ACLs. That is harmless if Frappe serves the downloads
+		and the object is not publicly readable.
+		"""
+		try:
+			self.S3_CLIENT.put_object_acl(Bucket=bucket, Key=key, ACL=acl)
+		except ClientError:
+			if not self.is_proxy_mode(bucket) or self.is_publicly_readable(bucket, key):
+				frappe.throw(
+					_(
+						"Your storage does not allow changing the permission of a file. Set a Public Bucket Name, or set Download Mode to Proxy."
+					)
+				)
+			return False
+		return True
+
+	def is_publicly_readable(self, bucket, key):
+		anonymous_client = boto3.client(
+			"s3",
+			region_name=self.s3_settings_doc.region_name,
+			endpoint_url=self.S3_CLIENT.meta.endpoint_url,
+			config=Config(signature_version=UNSIGNED, s3={"addressing_style": "path"}),
+		)
+		try:
+			anonymous_client.head_object(Bucket=bucket, Key=key)
+		except ClientError:
+			return False
+		return True
+
 	def get_file_url(self, key, is_private):
 		"""Return the ``file_url`` of an uploaded file in the bucket of ``get_bucket``."""
 		if is_private:
 			generate_method = "frappe_s3_attachment.controller.generate_file"
-			query = urllib.parse.urlencode({"key": key})
+			query = encode_url_query({"key": key})
 			return f"/api/method/{generate_method}?{query}"
 		return self.get_public_file_url(self.get_bucket(is_private), key)
 
@@ -132,7 +164,7 @@ class S3Operations:
 		"""Return a Frappe URL in proxy mode, because browsers cannot reach the bucket. Else the S3 URL."""
 		if self.is_proxy_mode(bucket):
 			# Key last: Desk shows image previews of public files by the URL extension.
-			query = urllib.parse.urlencode({"bucket": bucket, "key": key})
+			query = encode_url_query({"bucket": bucket, "key": key})
 			return f"{PUBLIC_FILE_PATH}?{query}"
 		return f"{self.S3_CLIENT.meta.endpoint_url}/{bucket}/{key}"
 
@@ -260,6 +292,8 @@ class S3Operations:
 				self.S3_CLIENT.upload_file(file_path, bucket, key, ExtraArgs=extra_args, **transfer_kwargs)
 
 		except boto3.exceptions.S3UploadFailedError:
+			# Deferred, because the throw rolls the transaction back.
+			frappe.log_error(title=_("S3 upload failed"), defer_insert=True)
 			frappe.throw(_("File Upload Failed. Please try again."))
 		return key
 
@@ -278,33 +312,31 @@ class S3Operations:
 		"""
 		return self.S3_CLIENT.get_object(Bucket=self.BUCKET, Key=key)
 
-	def get_url(self, key, file_name=None):
+	def get_url(self, key, file_name=None, as_attachment=False):
 		"""
 		Return url.
 
 		:param bucket: s3 bucket name
 		:param key: s3 object key
 		"""
-		if self.s3_settings_doc.signed_url_expiry_time:
-			self.signed_url_expiry_time = self.s3_settings_doc.signed_url_expiry_time  # noqa
-		else:
-			self.signed_url_expiry_time = 120
 		params = {
 			"Bucket": self.BUCKET,
 			"Key": key,
 		}
 		if file_name:
-			params["ResponseContentDisposition"] = get_content_disposition(file_name)
+			params["ResponseContentDisposition"] = get_content_disposition(
+				file_name, as_attachment=as_attachment
+			)
 
 		url = self.S3_CLIENT.generate_presigned_url(
 			"get_object",
 			Params=params,
-			ExpiresIn=self.signed_url_expiry_time,
+			ExpiresIn=cint(self.s3_settings_doc.signed_url_expiry_time) or 120,
 		)
 
 		return url
 
-	def stream_file(self, bucket, key, file_name, cache_control):
+	def stream_file(self, bucket, key, file_name, cache_control, as_attachment=False):
 		"""Return a response that streams the object from S3 (proxy mode).
 
 		Without ``cache_control``, Frappe forbids caching, and browsers would download each image on
@@ -320,20 +352,36 @@ class S3Operations:
 		content_type = s3_object["ContentType"]
 		response = Response(body, content_type=content_type, direct_passthrough=True)
 		response.headers["Content-Length"] = s3_object["ContentLength"]
-		response.headers["Content-Disposition"] = get_content_disposition(file_name, content_type)
+		response.headers["Content-Disposition"] = get_content_disposition(
+			file_name, content_type, as_attachment
+		)
 		response.headers["X-Content-Type-Options"] = "nosniff"
 		response.headers["Cache-Control"] = cache_control
 		return response
 
 
-def get_content_disposition(file_name, content_type=None):
+def encode_url_query(params):
+	# Desk runs encodeURI() on file URLs, which turns "%2F" into "%252F". So leave "/" as it is.
+	return urllib.parse.urlencode(params, safe="/")
+
+
+def get_key_candidates(key):
+	"""Return the keys to look up. URLs stored with "%2F" reach the server encoded once more."""
+	return dict.fromkeys((key, urllib.parse.unquote(key)))
+
+
+def get_content_disposition(file_name, content_type=None, as_attachment=False):
 	"""Same as Frappe's send_private_file: inline so previews work, except for XSS-prone types.
 
 	Check the content type too: a copy of a File can have another name than the object's type.
 	"""
 	quoted = urllib.parse.quote(file_name)
 	extension = os.path.splitext(file_name)[1].lower()
-	force_download = extension in FORCE_DOWNLOAD_EXTENSIONS or content_type in FORCE_DOWNLOAD_CONTENT_TYPES
+	force_download = (
+		as_attachment
+		or extension in FORCE_DOWNLOAD_EXTENSIONS
+		or content_type in FORCE_DOWNLOAD_CONTENT_TYPES
+	)
 	disposition = "attachment" if force_download else "inline"
 	return f"{disposition}; filename*=UTF-8''{quoted}"
 
@@ -462,21 +510,16 @@ def file_upload_to_s3(doc, _method, callback=None):
 		doc.s3_object_key = key
 		doc.content_hash = None
 
-		image_field = frappe.get_meta(parent_doctype).get("image_field")
-		# A move must not make this file the parent's image, unless it already was.
-		is_parent_image = _method != "move_to_s3" or (
-			image_field and frappe.db.get_value(parent_doctype, parent_name, image_field) == path
-		)
-		if image_field and is_parent_image:
-			frappe.db.set_value(parent_doctype, parent_name, image_field, file_url)
+		update_parent_file_urls(doc, path, file_url)
 
 
 @frappe.whitelist()
-def generate_file(key: str | None = None, file_name: str | None = None):
+def generate_file(key: str | None = None, file_name: str | None = None, download: int = 0):
 	"""
 	Function to stream file from s3.
 
 	``file_name`` is not used. Older private URLs contain it, so the argument stays.
+	With ``download``, the browser saves the file instead of showing it.
 	"""
 	if not key:
 		frappe.local.response["body"] = "Key not found."
@@ -484,14 +527,18 @@ def generate_file(key: str | None = None, file_name: str | None = None):
 
 	# Only private rows: this serves the main bucket, and a public row can have the same key in the
 	# public bucket (custom s3_key_generator).
-	files = frappe.get_all(
-		"File",
-		filters={"s3_object_key": key, "is_private": 1},
-		fields=["name", "file_name", "s3_object_key"],
-		order_by="creation asc",
-	)
-	# MariaDB matches keys case-insensitively, but S3 keys are case-sensitive.
-	files = [file for file in files if file.s3_object_key == key]
+	for candidate in get_key_candidates(key):
+		files = frappe.get_all(
+			"File",
+			filters={"s3_object_key": candidate, "is_private": 1},
+			fields=["name", "file_name", "s3_object_key"],
+			order_by="creation asc",
+		)
+		# MariaDB matches keys case-insensitively, but S3 keys are case-sensitive.
+		files = [file for file in files if file.s3_object_key == candidate]
+		if files:
+			key = candidate
+			break
 	# Copies of a file (e.g. Communication attachments) share its key. Like core does for private
 	# files, read access on any of them is enough.
 	for file in files:
@@ -511,10 +558,14 @@ def generate_file(key: str | None = None, file_name: str | None = None):
 	if s3_upload.is_proxy_mode(s3_upload.BUCKET):
 		# Same as core's private files
 		return s3_upload.stream_file(
-			s3_upload.BUCKET, key, files[0].file_name, cache_control="private, max-age=3600"
+			s3_upload.BUCKET,
+			key,
+			files[0].file_name,
+			cache_control="private, max-age=3600",
+			as_attachment=bool(download),
 		)
 
-	signed_url = s3_upload.get_url(key, files[0].file_name)
+	signed_url = s3_upload.get_url(key, files[0].file_name, as_attachment=bool(download))
 	frappe.local.response["type"] = "redirect"
 	frappe.local.response["location"] = signed_url
 	return
@@ -524,20 +575,25 @@ def generate_file(key: str | None = None, file_name: str | None = None):
 def download_public_file(bucket: str, key: str):
 	"""Stream a public file from S3. Public files get this URL in proxy mode."""
 	s3 = S3Operations()
-	files = frappe.get_all(
-		"File",
-		filters={"s3_object_key": key, "is_private": 0},
-		fields=["file_name", "file_url", "s3_object_key"],
-		order_by="creation asc",
-	)
-	# Only objects of public Files in the bucket of their URL. Else guests could read private files.
-	# MariaDB matches keys case-insensitively, but S3 keys are case-sensitive.
-	files = [
-		file
-		for file in files
-		if file.s3_object_key == key and s3.get_bucket_of_public_url(file.file_url, key) == bucket
-	]
-	if not files:
+	for candidate in get_key_candidates(key):
+		files = frappe.get_all(
+			"File",
+			filters={"s3_object_key": candidate, "is_private": 0},
+			fields=["file_name", "file_url", "s3_object_key"],
+			order_by="creation asc",
+		)
+		# Only objects of public Files in the bucket of their URL. Else guests could read private files.
+		# MariaDB matches keys case-insensitively, but S3 keys are case-sensitive.
+		files = [
+			file
+			for file in files
+			if file.s3_object_key == candidate
+			and s3.get_bucket_of_public_url(file.file_url, candidate) == bucket
+		]
+		if files:
+			key = candidate
+			break
+	else:
 		raise frappe.PermissionError
 
 	# Only an hour: a deleted file or one made private stays in caches until then.
@@ -683,23 +739,37 @@ def rewrite_public_file_url(s3, file_name):
 
 	# Change file info without triggering any hooks, like file_upload_to_s3
 	frappe.db.set_value("File", file_name, "file_url", new_file_url, update_modified=False)
-	if file.attached_to_doctype and file.attached_to_name:
-		rewrite_parent_file_urls(file, new_file_url)
+	update_parent_file_urls(file, file.file_url, new_file_url)
 
 
-def rewrite_parent_file_urls(file, new_file_url):
-	"""Change the parent's ``image_field`` and ``attached_to_field``, if they have the old URL."""
-	meta = frappe.get_meta(file.attached_to_doctype)
-	# attached_to_field can be a field of a child table. The parent does not have it.
-	fieldnames = {
-		fieldname
-		for fieldname in (meta.image_field, file.attached_to_field)
-		if fieldname and meta.has_field(fieldname)
-	}
+def update_parent_file_urls(file, old_url, new_url):
+	"""Change the parent's image and Attach fields, also in child tables, that have ``old_url``."""
+	doctype, name = file.attached_to_doctype, file.attached_to_name
+	if not (doctype and name and frappe.db.exists("DocType", doctype)):
+		return
+
+	meta = frappe.get_meta(doctype)
+	if meta.is_virtual:
+		return
+
+	fieldnames = get_attach_fieldnames(meta)
+	if meta.image_field and meta.has_field(meta.image_field):
+		fieldnames.add(meta.image_field)
 	for fieldname in fieldnames:
-		value = frappe.db.get_value(file.attached_to_doctype, file.attached_to_name, fieldname)
-		if value == file.file_url:
-			frappe.db.set_value(file.attached_to_doctype, file.attached_to_name, fieldname, new_file_url)
+		if frappe.db.get_value(doctype, name, fieldname) == old_url:
+			frappe.db.set_value(doctype, name, fieldname, new_url)
+
+	for table_field in meta.get_table_fields():
+		child_meta = frappe.get_meta(table_field.options)
+		if child_meta.is_virtual:
+			continue
+		for fieldname in get_attach_fieldnames(child_meta):
+			filters = {"parent": name, "parenttype": doctype, fieldname: old_url}
+			frappe.db.set_value(table_field.options, filters, fieldname, new_url)
+
+
+def get_attach_fieldnames(meta):
+	return {df.fieldname for df in meta.get("fields", {"fieldtype": ["in", ["Attach", "Attach Image"]]})}
 
 
 def protect_s3_fields(doc, method):
@@ -785,8 +855,8 @@ def update_privacy_in_cloud(doc, method):
 
 	if source_bucket == target_bucket:
 		new_acl = "private" if doc.is_private else "public-read"
-		s3.S3_CLIENT.put_object_acl(Bucket=target_bucket, Key=key, ACL=new_acl)
-		frappe.db.after_rollback.add(restore_acl)
+		if s3.set_object_acl(target_bucket, key, new_acl):
+			frappe.db.after_rollback.add(restore_acl)
 	else:
 		# The copy keeps content type and metadata, and gets the default (private) object ACL.
 		s3.S3_CLIENT.copy({"Bucket": source_bucket, "Key": key}, target_bucket, key)
@@ -796,14 +866,7 @@ def update_privacy_in_cloud(doc, method):
 
 	file_url = s3.get_file_url(key, doc.is_private)
 	doc.db_set("file_url", file_url, update_modified=False)
-
-	if doc.attached_to_doctype and doc.attached_to_name:
-		image_field = frappe.get_meta(doc.attached_to_doctype).get("image_field")
-		parent_image = image_field and frappe.db.get_value(
-			doc.attached_to_doctype, doc.attached_to_name, image_field
-		)
-		if parent_image == old_file_url:
-			frappe.db.set_value(doc.attached_to_doctype, doc.attached_to_name, image_field, file_url)
+	update_parent_file_urls(doc, old_file_url, file_url)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -919,13 +982,7 @@ def move_file_to_local(doc, callback=None):
 		update_modified=False,
 	)
 
-	if doc.attached_to_doctype and doc.attached_to_name:
-		image_field = frappe.get_meta(doc.attached_to_doctype).get("image_field")
-		parent_image = image_field and frappe.db.get_value(
-			doc.attached_to_doctype, doc.attached_to_name, image_field
-		)
-		if parent_image == old_file_url:
-			frappe.db.set_value(doc.attached_to_doctype, doc.attached_to_name, image_field, file_url)
+	update_parent_file_urls(doc, old_file_url, file_url)
 
 	# Commit before deleting the S3 object, so a failed commit cannot lose the file.
 	frappe.db.commit()
@@ -1131,11 +1188,3 @@ def check_upload_permission(doctype, docname):
 			frappe.PermissionError,
 		)
 	return True
-
-
-@frappe.whitelist()
-def ping():
-	"""
-	Test function to check if api function work.
-	"""
-	return "pong"

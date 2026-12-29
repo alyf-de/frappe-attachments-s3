@@ -1,5 +1,6 @@
 from unittest.mock import MagicMock, call, patch
 
+import frappe
 from frappe.tests import UnitTestCase
 
 from frappe_s3_attachment import install
@@ -27,8 +28,8 @@ class TestInstall(UnitTestCase):
 		self.assertEqual(
 			settings.append.call_args_list,
 			[
-				call("ignored_doctypes", {"doctype_name": "Data Import"}),
-				call("ignored_doctypes", {"doctype_name": "Bank Statement Import"}),
+				call("ignored_doctypes", {"doctype_name": doctype})
+				for doctype in install.DEFAULT_IGNORED_DOCTYPES
 			],
 		)
 		self.assertTrue(settings.flags.ignore_mandatory)
@@ -66,8 +67,7 @@ class TestInstall(UnitTestCase):
 	def test_ensure_default_ignored_doctype_noop_when_already_present(self):
 		settings = MagicMock()
 		settings.ignored_doctypes = [
-			MagicMock(doctype_name="Data Import"),
-			MagicMock(doctype_name="Bank Statement Import"),
+			MagicMock(doctype_name=doctype) for doctype in install.DEFAULT_IGNORED_DOCTYPES
 		]
 		with (
 			patch("frappe_s3_attachment.install.frappe.get_single", return_value=settings),
@@ -142,3 +142,11 @@ class TestSetupHooks(UnitTestCase):
 
 		field.assert_called_once_with()
 		index.assert_called_once_with()
+
+	def test_before_uninstall_refuses_while_files_are_in_s3(self):
+		with patch("frappe_s3_attachment.install.frappe.db.exists", return_value="FILE-1"):
+			self.assertRaises(frappe.ValidationError, install.before_uninstall)
+
+	def test_before_uninstall_allows_when_all_files_are_local(self):
+		with patch("frappe_s3_attachment.install.frappe.db.exists", return_value=None):
+			install.before_uninstall()

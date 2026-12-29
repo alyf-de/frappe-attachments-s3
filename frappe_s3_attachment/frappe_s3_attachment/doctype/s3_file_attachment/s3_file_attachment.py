@@ -12,7 +12,36 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
 class S3FileAttachment(Document):
+	# begin: auto-generated types
+	# This code is auto-generated. Do not modify anything in this block.
+
+	from typing import TYPE_CHECKING
+
+	if TYPE_CHECKING:
+		from frappe.types import DF
+
+		from frappe_s3_attachment.frappe_s3_attachment.doctype.s3_ignored_doctype_row.s3_ignored_doctype_row import (
+			S3IgnoredDocTypeRow,
+		)
+
+		access_key: DF.Data | None
+		allow_direct_upload: DF.Check
+		bucket_name: DF.Data
+		delete_file_from_cloud: DF.Check
+		download_mode: DF.Literal["Redirect", "Proxy"]
+		endpoint_url: DF.Data | None
+		folder_name: DF.Data | None
+		ignored_doctypes: DF.Table[S3IgnoredDocTypeRow]
+		public_bucket_name: DF.Data | None
+		public_download_mode: DF.Literal["Redirect", "Proxy"]
+		region_name: DF.Data
+		secret_key: DF.Password | None
+		signed_url_expiry_time: DF.Int
+		timeout_for_migration_job: DF.Int
+	# end: auto-generated types
+
 	def validate(self):
+		self.folder_name = (self.folder_name or "").strip().strip("/")
 		self.validate_credentials()
 		self.validate_endpoint_url()
 

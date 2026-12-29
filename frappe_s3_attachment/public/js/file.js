@@ -1,6 +1,9 @@
 frappe.ui.form.on("File", {
 	refresh(frm) {
-		if (frm.is_new() || frm.doc.is_folder || !frm.has_perm("write")) return;
+		if (frm.is_new() || frm.doc.is_folder) return;
+
+		replace_download_button(frm);
+		if (!frm.has_perm("write")) return;
 
 		if (frm.doc.s3_object_key) {
 			frm.add_custom_button(__("Move to Local Storage"), () =>
@@ -36,4 +39,14 @@ function move_file(frm, method, message) {
 			callback: () => frappe.show_alert(__("Moving the file in the background...")),
 		})
 	);
+}
+
+// A private S3 file can redirect to another domain, where browsers ignore the download
+// attribute of core's button and leave the Desk. So ask for the file as an attachment.
+function replace_download_button(frm) {
+	const file_url = frm.doc.file_url || "";
+	if (!file_url.startsWith("/api/method/frappe_s3_attachment.controller.generate_file?")) return;
+
+	frm.remove_custom_button(__("Download"));
+	frm.add_custom_button(__("Download"), () => window.open(`${file_url}&download=1`));
 }
