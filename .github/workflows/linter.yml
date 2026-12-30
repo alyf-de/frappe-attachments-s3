@@ -34,12 +34,12 @@ jobs:
           fetch-depth: 200
       - uses: actions/setup-node@v6
         with:
-          node-version: 18
+          node-version: 24
           check-latest: true
 
       - name: Check commit titles
         run: |
-          npm install @commitlint/cli @commitlint/config-conventional
+          npm install @commitlint/cli@21.3.0 @commitlint/config-conventional@21.3.0
           npx commitlint --verbose --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }}
 
   linter:
@@ -100,3 +100,8 @@ jobs:
           python-version: "3.10"
           cache: pip
       - uses: pre-commit/action@v3.0.1
+
+      - name: Test the commit-msg hook
+        run: |
+          echo 'chore: test commitlint' > .git/COMMIT_EDITMSG
+          pre-commit run commitlint --hook-stage commit-msg --commit-msg-filename .git/COMMIT_EDITMSG
